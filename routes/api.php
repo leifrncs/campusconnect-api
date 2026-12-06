@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\StudentController;
 use App\Http\Middleware\EnsureIsAdmin;
 use App\Http\Middleware\EnsureIsFaculty;
 use App\Http\Controllers\Api\V1\AnnouncementController;
@@ -42,6 +43,9 @@ Route::prefix('v1/auth')->middleware('auth:sanctum')->group(function () {
 
 // ── All other protected routes ───────────────────────────────────────────
 Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
+
+    // ── STUDENTS CRUD — authenticated users ───────────────────────
+    Route::apiResource('students', StudentController::class);
 
     // ── READ-ONLY — all authenticated users ───────────────────────
     Route::get('announcements',             [AnnouncementController::class, 'index']);
