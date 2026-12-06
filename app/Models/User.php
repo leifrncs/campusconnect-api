@@ -33,6 +33,11 @@ class User extends Authenticatable
 
     // ── Relationships ──────────────────────────────────────────────
 
+    public function student()
+    {
+        return $this->hasOne(Student::class);
+    }
+
     public function announcements()
     {
         return $this->hasMany(Announcement::class);

@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Traits\ApiResponseTrait;
+use App\Models\Student;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 
@@ -33,13 +35,35 @@ class AuthController extends Controller
             'student_id' => ['nullable', 'string', 'max:20'],
         ]);
 
-        $user = User::create([
-            'name'       => $validated['name'],
-            'email'      => $validated['email'],
-            'password'   => Hash::make($validated['password']),
-            'student_id' => $validated['student_id'] ?? null,
-            'role'       => 'student', // new registrations are always students
-        ]);
+        $user = DB::transaction(function () use ($validated) {
+            $user = User::create([
+                'name'       => $validated['name'],
+                'email'      => $validated['email'],
+                'password'   => Hash::make($validated['password']),
+                'student_id' => $validated['student_id'] ?? null,
+                'role'       => 'student', // new registrations are always students
+            ]);
+
+            $existingStudent = Student::where('email', $user->email)->first();
+            if ($existingStudent) {
+                $existingStudent->update([
+                    'user_id'        => $user->id,
+                    'name'           => $user->name,
+                    'student_number' => $user->student_id ?? $existingStudent->student_number,
+                ]);
+            } else {
+                Student::create([
+                    'user_id'        => $user->id,
+                    'name'           => $user->name,
+                    'email'          => $user->email,
+                    'course'         => 'BSIT',
+                    'year_level'     => 1,
+                    'student_number' => $user->student_id,
+                ]);
+            }
+
+            return $user;
+        });
 
         $token = $user->createToken('campusconnect-mobile')->plainTextToken;
 
@@ -143,7 +167,21 @@ class AuthController extends Controller
             'student_id' => ['sometimes', 'nullable', 'string', 'max:20'],
         ]);
 
-        $user->update($validated);
+        DB::transaction(function () use ($user, $validated) {
+            $user->update($validated);
+
+            $student = $user->student ?? Student::where('email', $user->email)->first();
+            if ($student) {
+                $studentUpdate = [
+                    'user_id' => $user->id,
+                    'name'    => $user->name,
+                ];
+                if (array_key_exists('student_id', $validated)) {
+                    $studentUpdate['student_number'] = $validated['student_id'];
+                }
+                $student->update($studentUpdate);
+            }
+        });
 
         return $this->successResponse(
             $this->formatUser($user->fresh()), // fresh() reloads from DB

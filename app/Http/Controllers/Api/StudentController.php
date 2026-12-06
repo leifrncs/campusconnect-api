@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StudentRequest;
 use App\Http\Resources\StudentResource;
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class StudentController extends Controller
 {
@@ -39,7 +41,23 @@ class StudentController extends Controller
      */
     public function store(StudentRequest $request): JsonResponse
     {
-        $student = Student::create($request->validated());
+        $validated = $request->validated();
+
+        $student = DB::transaction(function () use ($validated) {
+            $user = User::where('email', $validated['email'])
+                ->where('role', 'student')
+                ->first();
+
+            if ($user) {
+                $validated['user_id'] = $user->id;
+                $user->update([
+                    'name' => $validated['name'],
+                    'student_id' => $validated['student_number'] ?? $user->student_id,
+                ]);
+            }
+
+            return Student::create($validated);
+        });
 
         return response()->json(['data' => new StudentResource($student)], 201);
     }
@@ -57,9 +75,25 @@ class StudentController extends Controller
      */
     public function update(StudentRequest $request, Student $student): JsonResponse
     {
-        $student->update($request->validated());
+        $validated = $request->validated();
 
-        return response()->json(['data' => new StudentResource($student)]);
+        DB::transaction(function () use ($student, $validated) {
+            $originalEmail = $student->email;
+            $user = $student->user ?? User::where('email', $originalEmail)->first();
+
+            if ($user) {
+                $validated['user_id'] = $user->id;
+                $user->update([
+                    'name' => $validated['name'],
+                    'email' => $validated['email'],
+                    'student_id' => $validated['student_number'] ?? null,
+                ]);
+            }
+
+            $student->update($validated);
+        });
+
+        return response()->json(['data' => new StudentResource($student->fresh())]);
     }
 
     /**

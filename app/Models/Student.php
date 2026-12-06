@@ -10,6 +10,7 @@ class Student extends Model
     use HasFactory;
 
     protected $fillable = [
+        'user_id',
         'name',
         'email',
         'course',
@@ -20,7 +21,13 @@ class Student extends Model
     protected function casts(): array
     {
         return [
+            'user_id' => 'integer',
             'year_level' => 'integer',
         ];
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
     }
 }

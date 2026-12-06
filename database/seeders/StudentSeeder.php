@@ -31,15 +31,20 @@ class StudentSeeder extends Seeder
         foreach ($studentUsers as $user) {
             $info = $academicInfo[$user->email] ?? ['course' => 'BSIT', 'year_level' => 1];
 
-            Student::firstOrCreate(
+            $student = Student::firstOrCreate(
                 ['email' => $user->email],
                 [
+                    'user_id'        => $user->id,
                     'name'           => $user->name,
                     'course'         => $info['course'],
                     'year_level'     => $info['year_level'],
                     'student_number' => $user->student_id,
                 ]
             );
+
+            if ($student->user_id === null) {
+                $student->update(['user_id' => $user->id]);
+            }
         }
 
         $this->command?->info("✅ Students seeded ({$studentUsers->count()} student records synced from users).");
