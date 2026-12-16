@@ -13,16 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->cors(
-            paths: ['api/*', 'sanctum/csrf-cookie'],
-            allowedMethods: ['*'],
-            allowedOrigins: [
-                'https://campusconnect-app-flutter.onrender.com',
-            ],
-            allowedHeaders: ['*'],
-            maxAge: 0,
-            supportsCredentials: true,
-        );
+        //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
