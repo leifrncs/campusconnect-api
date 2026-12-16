@@ -16,8 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->cors(
             paths: ['api/*', 'sanctum/csrf-cookie'],
             allowedMethods: ['*'],
-            allowedOrigins: [],
-            allowedOriginsPatterns: ['/^https:\/\/.*\.onrender\.com$/'],
+            allowedOrigins: [
+                'https://campusconnect-app-flutter.onrender.com',
+            ],
             allowedHeaders: ['*'],
             maxAge: 0,
             supportsCredentials: true,
