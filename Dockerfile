@@ -2,6 +2,7 @@ FROM php:8.3-fpm
 
 RUN apt-get update && apt-get install -y \
     nginx \
+    ca-certificates \
     git \
     curl \
     zip \
@@ -11,6 +12,7 @@ RUN apt-get update && apt-get install -y \
     libxml2-dev \
     libzip-dev \
     libicu-dev \
+    && update-ca-certificates \
     && docker-php-ext-install pdo pdo_mysql mbstring zip exif pcntl gd intl \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
